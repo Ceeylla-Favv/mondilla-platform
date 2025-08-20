@@ -1,0 +1,68 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  CLIENT
+  FREELANCER
+  ADMIN
+}
+
+enum ProjectStatus {
+  DRAFT
+  OPEN
+  CLOSED
+}
+
+model User {
+  id           Int           @id @default(autoincrement())
+  name         String
+  email        String        @unique
+  passwordHash String
+  role         Role          @default(FREELANCER)
+  projects     Project[]     @relation("ClientProjects")
+  applications Application[] @relation("FreelancerApplications")
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+}
+
+model Project {
+  id           Int            @id @default(autoincrement())
+  clientId     Int
+  client       User           @relation("ClientProjects", fields: [clientId], references: [id])
+  title        String
+  description  String
+  budgetMin    Int
+  budgetMax    Int
+  status       ProjectStatus  @default(DRAFT)
+  applications Application[]
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  @@index([status, budgetMin, budgetMax])
+}
+
+model Application {
+  id           Int      @id @default(autoincrement())
+  projectId    Int
+  project      Project  @relation(fields: [projectId], references: [id])
+  freelancerId Int
+  freelancer   User     @relation("FreelancerApplications", fields: [freelancerId], references: [id])
+  coverLetter  String
+  bidAmount    Int?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([projectId, freelancerId])
+}
